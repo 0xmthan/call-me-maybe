@@ -6,13 +6,14 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/04/19 11:44:21 by mtaheri            #+#    #+#             #
-#   Updated: 2026/05/05 22:29:33 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/05/08 20:59:46 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
 import argparse
 import sys
 from pathlib import Path
+from src.io_utils import load_functions, load_prompts
 
 
 def parse_args() -> argparse.Namespace:
@@ -37,9 +38,11 @@ def main() -> None:
     args = parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
-    print(f"Functions definition: {args.functions_definition}")
-    print(f"Input:                {args.input}")
-    print(f"Output:               {args.output}")
+    functions = load_functions(args.functions_definition)
+    prompts = load_prompts(args.input)
+
+    print(f"{len(functions)} function, {len(prompts)} prompt...")
+    print(f"Output: {args.output}")
 
 
 if __name__ == "__main__":
