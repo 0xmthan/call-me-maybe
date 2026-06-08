@@ -10,3 +10,10 @@ dependencies = [
 
 [tool.uv.sources]
 llm-sdk = { path = "./llm_sdk", editable = true }
+
+[dependency-groups]
+dev = [
+    "flake8>=7.3.0",
+    "mypy>=2.1.0",
+    "pre-commit>=4.6.0",
+]

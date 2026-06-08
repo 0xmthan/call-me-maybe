@@ -3,3 +3,4 @@
 **/.mypy_cache/
 .hf_cache/
 .venv/
+*temp*
