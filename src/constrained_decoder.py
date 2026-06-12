@@ -6,14 +6,15 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/09 01:32:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 16:04:48 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 16:45:53 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
 import math
-from typing import Any, cast
+from typing import Any
 from llm_sdk import Small_LLM_Model
 from src.models import FunctionDefinition
+from src.prompt import tokenize
 from src.vocab import Vocab
 
 # safety cap on per-value loops
@@ -29,10 +30,6 @@ def _argmax(logits: list[float]) -> int:
 
 def _mask(logits: list[float], valid: set[int]) -> list[float]:
     return [logits[i] if i in valid else -math.inf for i in range(len(logits))]
-
-
-def _tok(model: Small_LLM_Model, text: str) -> list[int]:
-    return cast(list[int], model.encode(text)[0].tolist())
 
 
 class _TokenSets:
@@ -132,7 +129,7 @@ def _gen_string(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
             so_far += decoded[:-1]
             return so_far, input_ids
         so_far += decoded
-    input_ids += _tok(model, '"')
+    input_ids += tokenize(model, '"')
     return so_far, input_ids
 
 
@@ -161,21 +158,21 @@ def decode(model: Small_LLM_Model, vocab: Vocab,
     ts = _TokenSets(vocab)
     input_ids = list(prompt_ids)
 
-    input_ids += _tok(model, '{"name": "')
+    input_ids += tokenize(model, '{"name": "')
     name, input_ids = _gen_name(model, vocab, fn_names, input_ids)
-    input_ids += _tok(model, '", "parameters": {')
+    input_ids += tokenize(model, '", "parameters": {')
 
     function = next(f for f in functions if f.name == name)
     param_items = list(function.parameters.items())
     parameters: dict[str, Any] = {}
 
     for i, (pname, pdef) in enumerate(param_items):
-        input_ids += _tok(model, f'"{pname}": ')
+        input_ids += tokenize(model, f'"{pname}": ')
         if pdef.type == "number":
             val_n, input_ids = _gen_number(model, vocab, ts, input_ids)
             parameters[pname] = val_n
         elif pdef.type == "string":
-            input_ids += _tok(model, '"')
+            input_ids += tokenize(model, '"')
             val_s, input_ids = _gen_string(model, vocab, ts, input_ids)
             parameters[pname] = val_s
         elif pdef.type == "boolean":
@@ -184,6 +181,6 @@ def decode(model: Small_LLM_Model, vocab: Vocab,
         else:
             raise ValueError(f"Unsupported parameter type: {pdef.type!r}")
         if i < len(param_items) - 1:
-            input_ids += _tok(model, ", ")
+            input_ids += tokenize(model, ", ")
 
     return {"name": name, "parameters": parameters}
