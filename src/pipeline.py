@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 22:14:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 20:31:30 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 21:07:47 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -47,7 +47,8 @@ def _validate(result: dict, function: FunctionDefinition,
 
 
 def run(functions_path: Path, input_path: Path, output_path: Path,
-        model_name: str = "Qwen/Qwen3-0.6B") -> None:
+        model_name: str = "Qwen/Qwen3-0.6B",
+        visualize: bool = False) -> None:
     functions = load_functions(functions_path)
     prompts = load_prompts(input_path)
 
@@ -59,19 +60,29 @@ def run(functions_path: Path, input_path: Path, output_path: Path,
         sys.exit(1)
 
     vocab = Vocab(model)
+
+    def on_token(text: str) -> None:
+        sys.stdout.write(text)
+        sys.stdout.flush()
+
+    stream = on_token if visualize else None
     print()
     results: list[FunctionCallRes] = []
     for i, prompt in enumerate(prompts):
         print(f"[{i + 1}/{len(prompts)}] {prompt.prompt!r}", flush=True)
+        if stream:
+            sys.stdout.write("  ")
 
         try:
             prompt_ids = tokenize_prompt(model, prompt.prompt, functions)
-            raw = decode(model, vocab, functions, prompt_ids)
+            raw = decode(model, vocab, functions, prompt_ids, stream)
             fn = next((f for f in functions if f.name == raw["name"]), None)
             if fn is None:
                 raise ValueError(f"Unknown function name: {raw['name']!r}")
             results.append(_validate(raw, fn, prompt.prompt))
         except Exception as e:
+            if stream:
+                sys.stdout.write("\n")
             print(f"  Warning: skipping prompt — {e}", file=sys.stderr)
 
     write_results(output_path, results)

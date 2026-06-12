@@ -6,12 +6,12 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/09 01:32:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 16:45:53 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 21:19:54 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
 import math
-from typing import Any
+from typing import Any, Callable
 from llm_sdk import Small_LLM_Model
 from src.models import FunctionDefinition
 from src.prompt import tokenize
@@ -19,6 +19,23 @@ from src.vocab import Vocab
 
 # safety cap on per-value loops
 _MAX_TOKENS = 50
+Stream = Callable[[str], None]
+
+
+def _stream(on_token: Stream | None, text: str, color: str = "") -> None:
+    if on_token is None:
+        return
+    if not color:
+        on_token(text)
+        return
+    match color:
+        case "dim":     code = "\033[2m"
+        case "cyan":    code = "\033[36m"
+        case "green":   code = "\033[32m"
+        case "blue":    code = "\033[34m"
+        case "purple":  code = "\033[38;5;129m"
+        case _:         code = ""
+    on_token(f"{code}{text}\033[0m" if code else text)
 
 
 def _argmax(logits: list[float]) -> int:
@@ -75,7 +92,8 @@ def _bool_valid(vocab: Vocab, so_far: str) -> set[int]:
 
 
 def _gen_name(model: Small_LLM_Model, vocab: Vocab, fn_names: list[str],
-              input_ids: list[int]) -> tuple[str, list[int]]:
+              input_ids: list[int], on_token: Stream | None = None
+              ) -> tuple[str, list[int]]:
     so_far = ""
     for _ in range(_MAX_TOKENS):
         valid = _name_valid(vocab, fn_names, so_far)
@@ -83,7 +101,9 @@ def _gen_name(model: Small_LLM_Model, vocab: Vocab, fn_names: list[str],
             break
         logits = model.get_logits_from_input_ids(input_ids)
         next_id = _argmax(_mask(logits, valid))
-        so_far += vocab.decode_token(next_id)
+        tok = vocab.decode_token(next_id)
+        _stream(on_token, tok, "cyan")
+        so_far += tok
         input_ids.append(next_id)
         if so_far in fn_names:
             return so_far, input_ids
@@ -92,7 +112,8 @@ def _gen_name(model: Small_LLM_Model, vocab: Vocab, fn_names: list[str],
 
 
 def _gen_number(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
-                input_ids: list[int]) -> tuple[float, list[int]]:
+                input_ids: list[int], on_token: Stream | None = None
+                ) -> tuple[float, list[int]]:
     so_far = ""
     for _ in range(_MAX_TOKENS):
         logits = model.get_logits_from_input_ids(input_ids)
@@ -107,6 +128,7 @@ def _gen_number(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
         decoded = vocab.decode_token(next_id)
         if not decoded:
             break
+        _stream(on_token, decoded, "blue")
         so_far += decoded
         input_ids.append(next_id)
     if not so_far:
@@ -115,7 +137,8 @@ def _gen_number(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
 
 
 def _gen_string(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
-                input_ids: list[int]) -> tuple[str, list[int]]:
+                input_ids: list[int], on_token: Stream | None = None
+                ) -> tuple[str, list[int]]:
     valid = ts.string_safe | ts.string_end
     so_far = ""
     for _ in range(_MAX_TOKENS):
@@ -126,15 +149,18 @@ def _gen_string(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
             break
         input_ids.append(next_id)
         if next_id in ts.string_end:
+            _stream(on_token, decoded[:-1], "green")
             so_far += decoded[:-1]
             return so_far, input_ids
+        _stream(on_token, decoded, "green")
         so_far += decoded
     input_ids += tokenize(model, '"')
     return so_far, input_ids
 
 
 def _gen_boolean(model: Small_LLM_Model, vocab: Vocab,
-                 input_ids: list[int]) -> tuple[bool, list[int]]:
+                 input_ids: list[int], on_token: Stream | None = None
+                 ) -> tuple[bool, list[int]]:
     so_far = ""
     for _ in range(10):
         valid = _bool_valid(vocab, so_far)
@@ -142,7 +168,9 @@ def _gen_boolean(model: Small_LLM_Model, vocab: Vocab,
             break
         logits = model.get_logits_from_input_ids(input_ids)
         next_id = _argmax(_mask(logits, valid))
-        so_far += vocab.decode_token(next_id)
+        tok = vocab.decode_token(next_id)
+        _stream(on_token, tok, "purple")
+        so_far += tok
         input_ids.append(next_id)
         if so_far == "true":
             return True, input_ids
@@ -152,14 +180,16 @@ def _gen_boolean(model: Small_LLM_Model, vocab: Vocab,
 
 
 def decode(model: Small_LLM_Model, vocab: Vocab,
-           functions: list[FunctionDefinition],
-           prompt_ids: list[int]) -> dict[str, Any]:
+           functions: list[FunctionDefinition], prompt_ids: list[int],
+           on_token: Stream | None = None) -> dict[str, Any]:
     fn_names = [f.name for f in functions]
     ts = _TokenSets(vocab)
     input_ids = list(prompt_ids)
 
+    _stream(on_token, '{"name": "', "dim")
     input_ids += tokenize(model, '{"name": "')
-    name, input_ids = _gen_name(model, vocab, fn_names, input_ids)
+    name, input_ids = _gen_name(model, vocab, fn_names, input_ids, on_token)
+    _stream(on_token, '", "parameters": {', "dim")
     input_ids += tokenize(model, '", "parameters": {')
 
     function = next(f for f in functions if f.name == name)
@@ -167,20 +197,27 @@ def decode(model: Small_LLM_Model, vocab: Vocab,
     parameters: dict[str, Any] = {}
 
     for i, (pname, pdef) in enumerate(param_items):
+        _stream(on_token, f'"{pname}": ', "dim")
         input_ids += tokenize(model, f'"{pname}": ')
         if pdef.type == "number":
-            val_n, input_ids = _gen_number(model, vocab, ts, input_ids)
+            val_n, input_ids = _gen_number(model, vocab, ts, input_ids,
+                                           on_token)
             parameters[pname] = val_n
         elif pdef.type == "string":
+            _stream(on_token, '"', "dim")
             input_ids += tokenize(model, '"')
-            val_s, input_ids = _gen_string(model, vocab, ts, input_ids)
+            val_s, input_ids = _gen_string(model, vocab, ts, input_ids,
+                                           on_token)
+            _stream(on_token, '"', "dim")
             parameters[pname] = val_s
         elif pdef.type == "boolean":
-            val_b, input_ids = _gen_boolean(model, vocab, input_ids)
+            val_b, input_ids = _gen_boolean(model, vocab, input_ids, on_token)
             parameters[pname] = val_b
         else:
             raise ValueError(f"Unsupported parameter type: {pdef.type!r}")
         if i < len(param_items) - 1:
+            _stream(on_token, ", ", "dim")
             input_ids += tokenize(model, ", ")
 
+    _stream(on_token, "}\n", "dim")
     return {"name": name, "parameters": parameters}

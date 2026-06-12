@@ -2,13 +2,9 @@
 
 # call-me-maybe v1.5
 
-## Description
-
 **call-me-maybe** is a function-calling pipeline built on top of a small language model (default: Qwen3-0.6B via `llm_sdk`). Given a natural-language user request and a set of function definitions, the program selects the correct function and extracts its arguments... producing a structured JSON output guaranteed to be schema-valid.
 
 The core challenge is that a vanilla LLM generates free-form text and can hallucinate function names or produce malformed JSON. This project solves that with **constrained decoding**: at each generation step, only the tokens that produce a structurally valid and schema-conforming continuation are allowed. The result is a deterministic, always-valid function call.. without any post-processing or retry logic.
-
----
 
 ## Instructions
 
@@ -35,34 +31,51 @@ make run
 
 By default the pipeline reads from `data/input/functions_definition.json` and `data/input/function_calling_tests.json`, and writes results to `data/output/function_calling_results.json` (created automatically).
 
-To use different files or a different model, pass arguments directly:
+To pass arguments, use the `ARGS` variable with `make run`:
+
+```sh
+make run ARGS="-v -m Qwen/Qwen3-1.7B"
+```
+
+Or invoke directly:
 
 ```sh
 uv run python -m src \
-  --functions_definition path/to/functions.json \
-  --input path/to/tests.json \
-  --output path/to/results.json \
-  --model Qwen/Qwen3-0.6B
+  -f path/to/functions.json \
+  -i path/to/tests.json \
+  -o path/to/results.json \
+  -m Qwen/Qwen3-0.6B \
+  -v
 ```
 
-`--model` accepts any causal-LM model ID from the Hugging Face Hub that ships with a `tokenizer.json` (BPE and SentencePiece models are both supported). Defaults to `Qwen/Qwen3-0.6B`.
+All flags support both short and long forms:
+
+| Short | Long                     | Default                                     | Description                               |
+|---    |---                       |---                                          |---                                        |
+| `-f`  | `--functions_definition` | `data/input/functions_definition.json`      | Path to functions definition JSON         |
+| `-i`  | `--input`                | `data/input/function_calling_tests.json`    | Path to test prompts JSON                 |
+| `-o`  | `--output`               | `data/output/function_calling_results.json` | Path for output JSON                      |
+| `-m`  | `--model`                | `Qwen/Qwen3-0.6B`                           | HuggingFace model ID                      |
+| `-v`  | `--visualize`            | false                                       | Stream tokens as they are being generated |
+
+`--model` accepts any causal-LM model ID from the Hugging Face Hub that ships with a `tokenizer.json` (BPE and SentencePiece models are both supported).
 
 ### Tested models
 
 | Model                        | Size    | Notes                           |
-|---                           | ---     |---                              |
+|---                           |---      |---                              |
 | `Qwen/Qwen3-0.6B`            | ~1 GB   | Default                         |
 | `Qwen/Qwen3-1.7B`            | ~4 GB   | Stronger reasoning              |
 | `HuggingFaceTB/SmolLM2-135M` | ~270 MB | Fastest, lowest RAM, bad output |
 
 ### Other targets
 
-| Target | Description |
-|---|---|
-| `make debug` | Run under `pdb` for step-through debugging |
-| `make lint` | Run `flake8` + `mypy` |
-| `make clean` | Remove `__pycache__`, `.mypy_cache`, `.pytest_cache` |
-| `make fclean` | `clean` + delete `.venv` and `.hf_cache` |
+| Target        | Description                                          |
+|---            |---                                                   |
+| `make debug`  | Run under `pdb` for step-through debugging           |
+| `make lint`   | Run `flake8` + `mypy`                                |
+| `make clean`  | Remove `__pycache__`, `.mypy_cache`, `.pytest_cache` |
+| `make fclean` | `clean` + delete `.venv` and `.hf_cache`             |
 
 ## Resources
 - [argparse docs](https://docs.python.org/3/library/argparse.html) (used for geting/parsing the args)
