@@ -4,5 +4,3 @@
 .hf_cache/
 .venv/
 *temp*
-llm_sdk
-data

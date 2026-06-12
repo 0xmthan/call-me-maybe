@@ -3,6 +3,7 @@ repos:
     rev: 7.3.0
     hooks:
       - id: flake8
+        exclude: ^llm_sdk/
   - repo: local
     hooks:
       - id: mypy
