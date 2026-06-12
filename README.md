@@ -1,6 +1,6 @@
 _This project has been created as part of the 42 curriculum by mtaheri._
 
-## call-me-maybe v1.4
+## call-me-maybe v1.5
 
 ## Setup
 

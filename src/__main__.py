@@ -6,14 +6,14 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/04/19 11:44:21 by mtaheri            #+#    #+#             #
-#   Updated: 2026/05/08 20:59:46 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/08 22:07:06 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
 import argparse
 import sys
 from pathlib import Path
-from src.io_utils import load_functions, load_prompts
+from src.pipeline import run
 
 
 def parse_args() -> argparse.Namespace:
@@ -29,7 +29,8 @@ def parse_args() -> argparse.Namespace:
                         help="Path to test prompts JSON")
     parser.add_argument("--output",
                         type=Path,
-                        default=Path("data/output/output.json"),
+                        default=Path(
+                            "data/output/function_calling_results.json"),
                         help="Path for output JSON")
     return parser.parse_args()
 
@@ -37,12 +38,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-
-    functions = load_functions(args.functions_definition)
-    prompts = load_prompts(args.input)
-
-    print(f"{len(functions)} function, {len(prompts)} prompt...")
-    print(f"Output: {args.output}")
+    run(args.functions_definition, args.input, args.output)
 
 
 if __name__ == "__main__":

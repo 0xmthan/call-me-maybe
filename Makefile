@@ -1,4 +1,5 @@
 export HF_HOME := $(CURDIR)/.hf_cache
+export HF_HUB_VERBOSITY=error
 
 llm_sdk:
 	@echo "Downloading llm_sdk from intra..."

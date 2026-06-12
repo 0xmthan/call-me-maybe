@@ -30,6 +30,7 @@ def build_prompt(user_query: str, functions: list[FunctionDefinition]) -> str:
 
 def tokenize_prompt(model: Small_LLM_Model, user_query: str,
                     functions: list[FunctionDefinition]) -> list[int]:
-    tokens: list[int] = (
-        model.encode(build_prompt(user_query, functions))[0].tolist())
+    prompt = build_prompt(user_query, functions)
+    # print(prompt)
+    tokens: list[int] = (model.encode(prompt)[0].tolist())
     return tokens
