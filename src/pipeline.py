@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 22:14:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 21:07:47 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 22:05:12 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -74,7 +74,7 @@ def run(functions_path: Path, input_path: Path, output_path: Path,
             sys.stdout.write("  ")
 
         try:
-            prompt_ids = tokenize_prompt(model, prompt.prompt, functions)
+            prompt_ids = tokenize_prompt(vocab, prompt.prompt, functions)
             raw = decode(model, vocab, functions, prompt_ids, stream)
             fn = next((f for f in functions if f.name == raw["name"]), None)
             if fn is None:

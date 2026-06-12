@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/05/10 22:54:13 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 20:32:44 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 22:11:54 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -17,22 +17,13 @@ from src.io_utils import read_json
 
 
 def _decode_token(token: str) -> str:
-    # BPE uses Ġ (GPT-2 style), SentencePiece uses ▁ — handle both
+    # BPE: Ġ, SentencePiece: ▁
     return token.replace("Ġ", " ").replace("▁", " ")
-
-
-def _load_vocab(model: Small_LLM_Model) -> dict[str, int]:
-    data = read_json(Path(model.get_path_to_tokenizer_file()))
-    vocab_raw = data["model"]["vocab"]
-    # BPE: vocab is {token: id}; Unigram: vocab is [[token, score], ...]
-    if isinstance(vocab_raw, dict):
-        return vocab_raw
-    return {token: idx for idx, (token, _) in enumerate(vocab_raw)}
 
 
 class Vocab:
     def __init__(self, model: Small_LLM_Model) -> None:
-        raw: dict[str, int] = _load_vocab(model)
+        raw: dict[str, int] = read_json(Path(model.get_path_to_vocab_file()))
         self.token_to_id: dict[str, int] = raw
         self.id_to_token: dict[int, str] = {v: k for k, v in raw.items()}
         self._prefix_index: dict[str, list[int]] = defaultdict(list)
@@ -44,6 +35,25 @@ class Vocab:
     def decode_token(self, token_id: int) -> str:
         token_str = self.id_to_token.get(token_id, "")
         return _decode_token(token_str)
+
+    def encode(self, text: str) -> list[int]:
+        encoded = text.replace(" ", "Ġ")
+        result = []
+        i = 0
+        while i < len(encoded):
+            j = len(encoded)
+            while j > i:
+                if encoded[i:j] in self.token_to_id:
+                    result.append(self.token_to_id[encoded[i:j]])
+                    i = j
+                    break
+                j -= 1
+            else:
+                i += 1
+        return result
+
+    def decode(self, ids: list[int]) -> str:
+        return "".join(self.decode_token(i) for i in ids)
 
     def tokens_continuing_prefix(self, prefix: str) -> list[int]:
         result = set(self._prefix_index.get(prefix, []))

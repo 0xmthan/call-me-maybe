@@ -6,20 +6,19 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 19:40:35 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 16:45:39 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 22:05:46 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
-from typing import cast
-from llm_sdk import Small_LLM_Model
 from src.models import FunctionDefinition
+from src.vocab import Vocab
 
 
-def tokenize(model: Small_LLM_Model, text: str) -> list[int]:
-    return cast(list[int], model.encode(text)[0].tolist())
+def tokenize(vocab: Vocab, text: str) -> list[int]:
+    return vocab.encode(text)
 
 
-def tokenize_prompt(model: Small_LLM_Model, user_query: str,
+def tokenize_prompt(vocab: Vocab, user_query: str,
                     functions: list[FunctionDefinition]) -> list[int]:
     lines = ["You are a function-calling assistant. "
              "Given a user request, select the correct function and output "
@@ -31,4 +30,4 @@ def tokenize_prompt(model: Small_LLM_Model, user_query: str,
                            for pname, pdef in fn.parameters.items())
         lines.append(f"- {fn.name}({params}): {fn.description}")
     lines += ["", f"User request: {user_query}", "", "JSON output:"]
-    return tokenize(model, "\n".join(lines))
+    return tokenize(vocab, "\n".join(lines))

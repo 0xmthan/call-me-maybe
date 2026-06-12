@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/09 01:32:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 21:19:54 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 22:06:18 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -154,7 +154,7 @@ def _gen_string(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
             return so_far, input_ids
         _stream(on_token, decoded, "green")
         so_far += decoded
-    input_ids += tokenize(model, '"')
+    input_ids += tokenize(vocab, '"')
     return so_far, input_ids
 
 
@@ -187,10 +187,10 @@ def decode(model: Small_LLM_Model, vocab: Vocab,
     input_ids = list(prompt_ids)
 
     _stream(on_token, '{"name": "', "dim")
-    input_ids += tokenize(model, '{"name": "')
+    input_ids += tokenize(vocab, '{"name": "')
     name, input_ids = _gen_name(model, vocab, fn_names, input_ids, on_token)
     _stream(on_token, '", "parameters": {', "dim")
-    input_ids += tokenize(model, '", "parameters": {')
+    input_ids += tokenize(vocab, '", "parameters": {')
 
     function = next(f for f in functions if f.name == name)
     param_items = list(function.parameters.items())
@@ -198,14 +198,14 @@ def decode(model: Small_LLM_Model, vocab: Vocab,
 
     for i, (pname, pdef) in enumerate(param_items):
         _stream(on_token, f'"{pname}": ', "dim")
-        input_ids += tokenize(model, f'"{pname}": ')
+        input_ids += tokenize(vocab, f'"{pname}": ')
         if pdef.type == "number":
             val_n, input_ids = _gen_number(model, vocab, ts, input_ids,
                                            on_token)
             parameters[pname] = val_n
         elif pdef.type == "string":
             _stream(on_token, '"', "dim")
-            input_ids += tokenize(model, '"')
+            input_ids += tokenize(vocab, '"')
             val_s, input_ids = _gen_string(model, vocab, ts, input_ids,
                                            on_token)
             _stream(on_token, '"', "dim")
@@ -217,7 +217,7 @@ def decode(model: Small_LLM_Model, vocab: Vocab,
             raise ValueError(f"Unsupported parameter type: {pdef.type!r}")
         if i < len(param_items) - 1:
             _stream(on_token, ", ", "dim")
-            input_ids += tokenize(model, ", ")
+            input_ids += tokenize(vocab, ", ")
 
     _stream(on_token, "}\n", "dim")
     return {"name": name, "parameters": parameters}
