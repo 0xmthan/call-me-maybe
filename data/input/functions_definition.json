@@ -51,6 +51,18 @@
     }
   },
   {
+    "name": "fn_lock",
+    "description": "Lock or unlock the system.",
+    "parameters": {
+      "locked": {
+        "type": "boolean"
+      }
+    },
+    "returns": {
+      "type": "boolean"
+    }
+  },
+  {
     "name": "fn_substitute_string_with_regex",
     "description": "Replace all occurrences matching a regex pattern in a string.",
     "parameters": {
