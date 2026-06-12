@@ -6,24 +6,33 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/05/10 22:54:13 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/08 19:24:11 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 20:32:44 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from llm_sdk import Small_LLM_Model
 from src.io_utils import read_json
 
 
 def _decode_token(token: str) -> str:
-    # https://huggingface.co/learn/llm-course/chapter6/5
-    return token.replace("Ġ", " ")
+    # BPE uses Ġ (GPT-2 style), SentencePiece uses ▁ — handle both
+    return token.replace("Ġ", " ").replace("▁", " ")
+
+
+def _load_vocab(model: Small_LLM_Model) -> dict[str, int]:
+    data = read_json(Path(model.get_path_to_tokenizer_file()))
+    vocab_raw = data["model"]["vocab"]
+    # BPE: vocab is {token: id}; Unigram: vocab is [[token, score], ...]
+    if isinstance(vocab_raw, dict):
+        return vocab_raw
+    return {token: idx for idx, (token, _) in enumerate(vocab_raw)}
 
 
 class Vocab:
-    def __init__(self, model: "Any") -> None:
-        raw: dict[str, int] = read_json(Path(model.get_path_to_vocab_file()))
+    def __init__(self, model: Small_LLM_Model) -> None:
+        raw: dict[str, int] = _load_vocab(model)
         self.token_to_id: dict[str, int] = raw
         self.id_to_token: dict[int, str] = {v: k for k, v in raw.items()}
         self._prefix_index: dict[str, list[int]] = defaultdict(list)

@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 22:14:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 16:05:05 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 20:31:30 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -46,13 +46,14 @@ def _validate(result: dict, function: FunctionDefinition,
                            parameters=params)
 
 
-def run(functions_path: Path, input_path: Path, output_path: Path) -> None:
+def run(functions_path: Path, input_path: Path, output_path: Path,
+        model_name: str = "Qwen/Qwen3-0.6B") -> None:
     functions = load_functions(functions_path)
     prompts = load_prompts(input_path)
 
-    print("Loading model...", flush=True)
+    print(f"Loading model {model_name!r}...", flush=True)
     try:
-        model = Small_LLM_Model()
+        model = Small_LLM_Model(model_name)
     except Exception as e:
         print(f"Error: failed to load model: {e}", file=sys.stderr)
         sys.exit(1)

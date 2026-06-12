@@ -4,7 +4,7 @@
 
 ## Description
 
-**call-me-maybe** is a function-calling pipeline built on top of a small language model (Qwen3-0.6B via `llm_sdk`). Given a natural-language user request and a set of function definitions, the program selects the correct function and extracts its arguments... producing a structured JSON output guaranteed to be schema-valid.
+**call-me-maybe** is a function-calling pipeline built on top of a small language model (default: Qwen3-0.6B via `llm_sdk`). Given a natural-language user request and a set of function definitions, the program selects the correct function and extracts its arguments... producing a structured JSON output guaranteed to be schema-valid.
 
 The core challenge is that a vanilla LLM generates free-form text and can hallucinate function names or produce malformed JSON. This project solves that with **constrained decoding**: at each generation step, only the tokens that produce a structurally valid and schema-conforming continuation are allowed. The result is a deterministic, always-valid function call.. without any post-processing or retry logic.
 
@@ -17,7 +17,7 @@ The core challenge is that a vanilla LLM generates free-form text and can halluc
 - Python **≥ 3.10**
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (handles the virtual environment and dependencies)
 
-The first `make run` will download the **Qwen3-0.6B** model weights from Hugging Face (~1 GB). They are cached under `.hf_cache/` so subsequent runs are instant.
+The first `make run` will download the model weights from Hugging Face. They are cached under `.hf_cache/` so subsequent runs are instant.
 
 ### Installation
 
@@ -35,14 +35,25 @@ make run
 
 By default the pipeline reads from `data/input/functions_definition.json` and `data/input/function_calling_tests.json`, and writes results to `data/output/function_calling_results.json` (created automatically).
 
-To use different files, pass arguments directly:
+To use different files or a different model, pass arguments directly:
 
 ```sh
 uv run python -m src \
   --functions_definition path/to/functions.json \
   --input path/to/tests.json \
-  --output path/to/results.json
+  --output path/to/results.json \
+  --model Qwen/Qwen3-0.6B
 ```
+
+`--model` accepts any causal-LM model ID from the Hugging Face Hub that ships with a `tokenizer.json` (BPE and SentencePiece models are both supported). Defaults to `Qwen/Qwen3-0.6B`.
+
+### Tested models
+
+| Model                        | Size    | Notes                           |
+|---                           | ---     |---                              |
+| `Qwen/Qwen3-0.6B`            | ~1 GB   | Default                         |
+| `Qwen/Qwen3-1.7B`            | ~4 GB   | Stronger reasoning              |
+| `HuggingFaceTB/SmolLM2-135M` | ~270 MB | Fastest, lowest RAM, bad output |
 
 ### Other targets
 

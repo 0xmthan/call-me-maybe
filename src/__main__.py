@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/04/19 11:44:21 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/08 22:07:06 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 20:03:27 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -32,13 +32,17 @@ def parse_args() -> argparse.Namespace:
                         default=Path(
                             "data/output/function_calling_results.json"),
                         help="Path for output JSON")
+    parser.add_argument("--model",
+                        type=str,
+                        default="Qwen/Qwen3-0.6B",
+                        help="HuggingFace model ID (default: Qwen/Qwen3-0.6B)")
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    run(args.functions_definition, args.input, args.output)
+    run(args.functions_definition, args.input, args.output, args.model)
 
 
 if __name__ == "__main__":

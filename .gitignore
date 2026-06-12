@@ -4,3 +4,4 @@
 .hf_cache/
 .venv/
 *temp*
+data/output/
