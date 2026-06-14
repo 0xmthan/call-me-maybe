@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/04/19 11:44:21 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 21:32:29 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/12 22:45:40 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -39,11 +39,21 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("-v", "--visualize",
                         action="store_true",
                         help="Stream tokens as they are being generated")
+    parser.add_argument("-d", "--demo",
+                        nargs="?",
+                        const="",
+                        default=None,
+                        metavar="QUERY",
+                        help="Run demo; optionally pass a custom query string")
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    if args.demo is not None:
+        from src.demo import run_demo
+        run_demo(args.functions_definition, args.model, args.demo or None)
+        return
     args.output.parent.mkdir(parents=True, exist_ok=True)
     run(args.functions_definition, args.input, args.output, args.model,
         args.visualize)

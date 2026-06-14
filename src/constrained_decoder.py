@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/09 01:32:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 22:06:18 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/14 14:08:52 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -20,6 +20,12 @@ from src.vocab import Vocab
 # safety cap on per-value loops
 _MAX_TOKENS = 50
 Stream = Callable[[str], None]
+COLORS: dict[str, str] = {"reset":  "\033[0m",
+                          "dim":    "\033[2m",
+                          "cyan":   "\033[36m",
+                          "green":  "\033[32m",
+                          "blue":   "\033[34m",
+                          "purple": "\033[38;5;129m"}
 
 
 def _stream(on_token: Stream | None, text: str, color: str = "") -> None:
@@ -28,14 +34,8 @@ def _stream(on_token: Stream | None, text: str, color: str = "") -> None:
     if not color:
         on_token(text)
         return
-    match color:
-        case "dim":     code = "\033[2m"
-        case "cyan":    code = "\033[36m"
-        case "green":   code = "\033[32m"
-        case "blue":    code = "\033[34m"
-        case "purple":  code = "\033[38;5;129m"
-        case _:         code = ""
-    on_token(f"{code}{text}\033[0m" if code else text)
+    on_token(f"{COLORS[color]}{text}{COLORS["reset"]}"
+             if COLORS[color] else text)
 
 
 def _argmax(logits: list[float]) -> int:
@@ -143,6 +143,13 @@ def _gen_string(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
     so_far = ""
     for _ in range(_MAX_TOKENS):
         logits = model.get_logits_from_input_ids(input_ids)
+        if so_far:
+            if _argmax(logits) not in valid:
+                break
+            n = len(so_far)
+            if any(so_far[n - k:] == so_far[n - 2 * k:n - k]
+                   for k in range(2, n // 2 + 1)):
+                break
         next_id = _argmax(_mask(logits, valid))
         decoded = vocab.decode_token(next_id)
         if not decoded:
