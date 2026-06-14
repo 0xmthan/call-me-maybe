@@ -101,7 +101,7 @@ make run ARGS="-d \"whats 29932+443252\""
 
 | Model                                                                             | Size    | Notes                           |
 |---                                                                                |---      |---                              |
-| [`Qwen/Qwen3-0.6B`](https://huggingface.co/Qwen/Qwen3-0.6B)                       | ~1 GB   | Default                         |
+| [`Qwen/Qwen3-0.6B`](https://huggingface.co/Qwen/Qwen3-0.6B)                       | ~1.5 GB | Default                         |
 | [`Qwen/Qwen3-1.7B`](https://huggingface.co/Qwen/Qwen3-1.7B)                       | ~4 GB   | Stronger reasoning              |
 | [`HuggingFaceTB/SmolLM2-135M`](https://huggingface.co/HuggingFaceTB/SmolLM2-135M) | ~270 MB | Fastest, lowest RAM, bad output |
 

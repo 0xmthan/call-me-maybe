@@ -1,4 +1,5 @@
 export HF_HOME := $(CURDIR)/.hf_cache
+export UV_CACHE_DIR := $(CURDIR)/.uv_cache
 export HF_HUB_VERBOSITY=error
 
 install:
@@ -16,7 +17,7 @@ clean:
 	find . -type d -name .pytest_cache -exec rm -rf {} + 2>/dev/null || true
 
 fclean: clean
-	rm -rf .venv .hf_cache
+	rm -rf .venv .hf_cache .uv_cache
 
 lint:
 	uv run flake8 .
