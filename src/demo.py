@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/12 22:31:01 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/14 13:46:10 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/14 15:35:29 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -19,6 +19,7 @@ from src.constrained_decoder import COLORS, decode as constrained_decode
 from src.io_utils import load_functions
 from src.prompt import build_prompt, tokenize_prompt
 from src.vocab import Vocab
+from src.prompt import tokenize
 
 
 def _wrap_list(items: list, indent: int = 2) -> None:
@@ -85,7 +86,8 @@ def run_demo(functions_path: Path, model_name: str,
     _wrap_list(prompt_ids)
 
     _sep("LLM  [model.get_logits_from_input_ids()]")
-    logits = model.get_logits_from_input_ids(prompt_ids)
+    logits = model.get_logits_from_input_ids(
+            prompt_ids + tokenize(vocab, '{"name": "'))
     print(f"\n  Output: {vocab_size:,} logit scores (one per vocab token)\n")
 
     top_free = sorted(range(len(logits)), key=lambda i: logits[i],
@@ -178,5 +180,5 @@ def run_demo(functions_path: Path, model_name: str,
     fn = _dispatch.get(result["name"])
     if fn is not None:
         output = fn(**result["parameters"])  # type: ignore[operator]
-        print(f"  return value              ->  {output!r}")
+        print(f"  return value                ->  {output!r}")
     print()
