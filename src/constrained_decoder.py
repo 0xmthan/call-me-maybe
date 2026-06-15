@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/09 01:32:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/14 14:08:52 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/15 14:40:39 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -52,6 +52,7 @@ def _mask(logits: list[float], valid: set[int]) -> list[float]:
 class _TokenSets:
     def __init__(self, vocab: Vocab) -> None:
         self.number: set[int] = set()
+        self.integer: set[int] = set()
         self.string_safe: set[int] = set()
         self.string_end: set[int] = set()
         for tid in vocab.id_to_token:
@@ -60,6 +61,8 @@ class _TokenSets:
                 continue
             if all(c in set("0123456789.eE+-") for c in decoded):
                 self.number.add(tid)
+            if all(c in set("0123456789") for c in decoded):
+                self.integer.add(tid)
             if '"' not in decoded:
                 self.string_safe.add(tid)
             elif decoded.endswith('"') and decoded.count('"') == 1:
@@ -134,6 +137,31 @@ def _gen_number(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
     if not so_far:
         raise ValueError("Failed to generate a number value")
     return float(so_far), input_ids
+
+
+def _gen_integer(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
+                 input_ids: list[int], on_token: Stream | None = None
+                 ) -> tuple[int, list[int]]:
+    so_far = ""
+    for _ in range(_MAX_TOKENS):
+        logits = model.get_logits_from_input_ids(input_ids)
+        if so_far:
+            try:
+                int(so_far)
+                if _argmax(logits) not in ts.integer:
+                    break
+            except ValueError:
+                pass
+        next_id = _argmax(_mask(logits, ts.integer))
+        decoded = vocab.decode_token(next_id)
+        if not decoded:
+            break
+        _stream(on_token, decoded, "blue")
+        so_far += decoded
+        input_ids.append(next_id)
+    if not so_far:
+        raise ValueError("Failed to generate an integer value")
+    return int(so_far), input_ids
 
 
 def _gen_string(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
@@ -220,6 +248,10 @@ def decode(model: Small_LLM_Model, vocab: Vocab,
         elif pdef.type == "boolean":
             val_b, input_ids = _gen_boolean(model, vocab, input_ids, on_token)
             parameters[pname] = val_b
+        elif pdef.type == "integer":
+            val_i, input_ids = _gen_integer(model, vocab, ts, input_ids,
+                                            on_token)
+            parameters[pname] = val_i
         else:
             raise ValueError(f"Unsupported parameter type: {pdef.type!r}")
         if i < len(param_items) - 1:

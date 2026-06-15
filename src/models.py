@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/05/08 20:23:25 by mtaheri            #+#    #+#             #
-#   Updated: 2026/05/08 20:56:27 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/15 10:52:37 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -31,4 +31,4 @@ class Prompt(BaseModel):
 class FunctionCallRes(BaseModel):
     prompt: str
     name: str
-    parameters: dict[str, str | float | bool]
+    parameters: dict[str, str | bool | int | float]

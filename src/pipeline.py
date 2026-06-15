@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 22:14:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 22:05:12 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/06/15 12:39:40 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -41,6 +41,9 @@ def _validate(result: dict, function: FunctionDefinition,
         if pdef.type == "boolean" and not isinstance(val, bool):
             raise ValueError(f"Parameter {pname!r}: "
                              f"expected boolean, got {type(val).__name__}")
+        if pdef.type == "integer" and not isinstance(val, int):
+            raise ValueError(f"Parameter {pname!r}: "
+                             f"expected integer, got {type(val).__name__}")
     return FunctionCallRes(prompt=prompt_text,
                            name=result["name"],
                            parameters=params)
