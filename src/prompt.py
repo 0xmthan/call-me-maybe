@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 19:40:35 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 22:05:46 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/03 04:05:20 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -24,6 +24,10 @@ def build_prompt(user_query: str, functions: list[FunctionDefinition]) -> str:
              "only a JSON object with the function name and its arguments. "
              "For regex parameters, use standard Python regex syntax "
              r"(e.g. \d+ for digits, [aeiou] for vowels, \w+ for words).",
+             "Copy every string argument verbatim from the request, character "
+             "for character. Inside a JSON string a double quote must be "
+             r'escaped as \", so the text  Say "hi" {x}  becomes  '
+             r'"Say \"hi\" {x}".',
              "",
              "Available functions:"]
     for fn in functions:
