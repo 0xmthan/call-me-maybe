@@ -6,10 +6,11 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/09 01:32:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/15 14:40:39 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/04 14:30:54 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
+import json
 import math
 from typing import Any, Callable
 from llm_sdk import Small_LLM_Model
@@ -49,24 +50,65 @@ def _mask(logits: list[float], valid: set[int]) -> list[float]:
     return [logits[i] if i in valid else -math.inf for i in range(len(logits))]
 
 
+def _classify(text: str, state: int) -> tuple[bool, bool, str, int]:
+    body: list[str] = []
+    for ch in text:
+        if state == 0:
+            if ch == '"':
+                return True, True, "".join(body), 0
+            if ch == "\\":
+                nxt = 1
+            elif ch < " ":
+                return False, False, "", state
+            else:
+                nxt = 0
+        elif ch in '"\\/bfnrtu':
+            nxt = 0
+        else:
+            return False, False, "", state
+        body.append(ch)
+        state = nxt
+    return True, False, "".join(body), state
+
+
+_StringOptions = tuple[set[int], dict[int, str], dict[int, int]]
+
+
 class _TokenSets:
     def __init__(self, vocab: Vocab) -> None:
         self.number: set[int] = set()
         self.integer: set[int] = set()
-        self.string_safe: set[int] = set()
-        self.string_end: set[int] = set()
+        self._decoded: dict[int, str] = {}
+        self._cache: dict[int, _StringOptions] = {}
         for tid in vocab.id_to_token:
             decoded = vocab.decode_token(tid)
             if not decoded:
                 continue
+            self._decoded[tid] = decoded
             if all(c in set("0123456789.eE+-") for c in decoded):
                 self.number.add(tid)
             if all(c in set("0123456789") for c in decoded):
                 self.integer.add(tid)
-            if '"' not in decoded:
-                self.string_safe.add(tid)
-            elif decoded.endswith('"') and decoded.count('"') == 1:
-                self.string_end.add(tid)
+        self.string_options(0)
+
+    def string_options(self, state: int) -> _StringOptions:
+        cached = self._cache.get(state)
+        if cached is not None:
+            return cached
+        valid: set[int] = set()
+        enders: dict[int, str] = {}
+        conts: dict[int, int] = {}
+        for tid, decoded in self._decoded.items():
+            ok, ended, body, exit_state = _classify(decoded, state)
+            if not ok:
+                continue
+            valid.add(tid)
+            if ended:
+                enders[tid] = body
+            else:
+                conts[tid] = exit_state
+        self._cache[state] = (valid, enders, conts)
+        return self._cache[state]
 
 
 def _name_valid(vocab: Vocab, fn_names: list[str], so_far: str) -> set[int]:
@@ -164,33 +206,37 @@ def _gen_integer(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
     return int(so_far), input_ids
 
 
+def _finalize_string(body: str) -> str:
+    body = body.lstrip(" ")
+    try:
+        value: str = json.loads('"' + body + '"')
+    except json.JSONDecodeError:
+        value = body
+    return value
+
+
 def _gen_string(model: Small_LLM_Model, vocab: Vocab, ts: _TokenSets,
                 input_ids: list[int], on_token: Stream | None = None
                 ) -> tuple[str, list[int]]:
-    valid = ts.string_safe | ts.string_end
-    so_far = ""
+    body = ""
+    state = 0
     for _ in range(_MAX_TOKENS):
-        logits = model.get_logits_from_input_ids(input_ids)
-        if so_far:
-            if _argmax(logits) not in valid:
-                break
-            n = len(so_far)
-            if any(so_far[n - k:] == so_far[n - 2 * k:n - k]
-                   for k in range(2, n // 2 + 1)):
-                break
-        next_id = _argmax(_mask(logits, valid))
-        decoded = vocab.decode_token(next_id)
-        if not decoded:
+        valid, enders, conts = ts.string_options(state)
+        if not valid:
             break
+        logits = model.get_logits_from_input_ids(input_ids)
+        next_id = _argmax(_mask(logits, valid))
         input_ids.append(next_id)
-        if next_id in ts.string_end:
-            _stream(on_token, decoded[:-1], "green")
-            so_far += decoded[:-1]
-            return so_far, input_ids
-        _stream(on_token, decoded, "green")
-        so_far += decoded
+        if next_id in enders:
+            _stream(on_token, enders[next_id], "green")
+            body += enders[next_id]
+            return _finalize_string(body), input_ids
+        piece = vocab.decode_token(next_id)
+        _stream(on_token, piece, "green")
+        body += piece
+        state = conts[next_id]
     input_ids += tokenize(vocab, '"')
-    return so_far, input_ids
+    return _finalize_string(body), input_ids
 
 
 def _gen_boolean(model: Small_LLM_Model, vocab: Vocab,
