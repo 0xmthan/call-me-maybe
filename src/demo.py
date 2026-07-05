@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/12 22:31:01 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/14 15:35:29 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/05 10:50:42 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -69,7 +69,7 @@ def run_demo(functions_path: Path, model_name: str,
     print(f"Model   : {model_name}\nQuery   : {demo_query!r}")
     print("\nLoading model...", flush=True)
     model = Small_LLM_Model(model_name)
-    vocab = Vocab(model)
+    vocab = Vocab.from_model(model)
     vocab_size = len(vocab.id_to_token)
 
     _sep("Prompt")

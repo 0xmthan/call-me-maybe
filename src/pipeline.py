@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 22:14:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/15 12:39:40 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/05 10:50:47 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -62,7 +62,7 @@ def run(functions_path: Path, input_path: Path, output_path: Path,
         print(f"Error: failed to load model: {e}", file=sys.stderr)
         sys.exit(1)
 
-    vocab = Vocab(model)
+    vocab = Vocab.from_model(model)
 
     def on_token(text: str) -> None:
         sys.stdout.write(text)

@@ -6,13 +6,14 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/09 01:32:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/07/04 14:30:54 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/05 10:49:23 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
 import json
 import math
 from typing import Any, Callable
+from pydantic import BaseModel, Field
 from llm_sdk import Small_LLM_Model
 from src.models import FunctionDefinition
 from src.prompt import tokenize
@@ -74,32 +75,39 @@ def _classify(text: str, state: int) -> tuple[bool, bool, str, int]:
 _StringOptions = tuple[set[int], dict[int, str], dict[int, int]]
 
 
-class _TokenSets:
-    def __init__(self, vocab: Vocab) -> None:
-        self.number: set[int] = set()
-        self.integer: set[int] = set()
-        self._decoded: dict[int, str] = {}
-        self._cache: dict[int, _StringOptions] = {}
+class _TokenSets(BaseModel):
+    number: set[int] = Field(default_factory=set)
+    integer: set[int] = Field(default_factory=set)
+    decoded: dict[int, str] = Field(default_factory=dict)
+    cache: dict[int, _StringOptions] = Field(default_factory=dict)
+
+    @classmethod
+    def from_vocab(cls, vocab: Vocab) -> "_TokenSets":
+        number: set[int] = set()
+        integer: set[int] = set()
+        decoded: dict[int, str] = {}
         for tid in vocab.id_to_token:
-            decoded = vocab.decode_token(tid)
-            if not decoded:
+            dec = vocab.decode_token(tid)
+            if not dec:
                 continue
-            self._decoded[tid] = decoded
-            if all(c in set("0123456789.eE+-") for c in decoded):
-                self.number.add(tid)
-            if all(c in set("0123456789") for c in decoded):
-                self.integer.add(tid)
-        self.string_options(0)
+            decoded[tid] = dec
+            if all(c in set("0123456789.eE+-") for c in dec):
+                number.add(tid)
+            if all(c in set("0123456789") for c in dec):
+                integer.add(tid)
+        token_sets = cls(number=number, integer=integer, decoded=decoded)
+        token_sets.string_options(0)
+        return token_sets
 
     def string_options(self, state: int) -> _StringOptions:
-        cached = self._cache.get(state)
+        cached = self.cache.get(state)
         if cached is not None:
             return cached
         valid: set[int] = set()
         enders: dict[int, str] = {}
         conts: dict[int, int] = {}
-        for tid, decoded in self._decoded.items():
-            ok, ended, body, exit_state = _classify(decoded, state)
+        for tid, dec in self.decoded.items():
+            ok, ended, body, exit_state = _classify(dec, state)
             if not ok:
                 continue
             valid.add(tid)
@@ -107,8 +115,8 @@ class _TokenSets:
                 enders[tid] = body
             else:
                 conts[tid] = exit_state
-        self._cache[state] = (valid, enders, conts)
-        return self._cache[state]
+        self.cache[state] = (valid, enders, conts)
+        return self.cache[state]
 
 
 def _name_valid(vocab: Vocab, fn_names: list[str], so_far: str) -> set[int]:
@@ -264,7 +272,7 @@ def decode(model: Small_LLM_Model, vocab: Vocab,
            functions: list[FunctionDefinition], prompt_ids: list[int],
            on_token: Stream | None = None) -> dict[str, Any]:
     fn_names = [f.name for f in functions]
-    ts = _TokenSets(vocab)
+    ts = _TokenSets.from_vocab(vocab)
     input_ids = list(prompt_ids)
 
     _stream(on_token, '{"name": "', "dim")
