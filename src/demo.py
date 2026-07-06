@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/12 22:31:01 by mtaheri            #+#    #+#             #
-#   Updated: 2026/07/06 15:00:26 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/06 16:01:00 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -14,6 +14,7 @@ import math
 import sys
 import textwrap
 from pathlib import Path
+from typing import Sequence
 from llm_sdk import Small_LLM_Model
 from src.constrained_decoder import COLORS, decode as constrained_decode
 from src.io_utils import load_functions
@@ -22,7 +23,7 @@ from src.vocab import Vocab
 from src.prompt import tokenize
 
 
-def _wrap_list(items: list, indent: int = 2) -> None:
+def _wrap_list(items: Sequence[object], indent: int = 2) -> None:
     """Print a list word-wrapped like a Python repr, for demo output."""
     pad = " " * indent
     parts = [repr(x) for x in items]

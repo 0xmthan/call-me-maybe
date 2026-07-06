@@ -6,12 +6,13 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 22:14:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/07/06 15:00:42 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/06 16:01:06 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
 import sys
 from pathlib import Path
+from typing import Any
 
 from llm_sdk import Small_LLM_Model
 from src.constrained_decoder import decode
@@ -21,7 +22,7 @@ from src.prompt import tokenize_prompt
 from src.vocab import Vocab
 
 
-def _validate(result: dict, function: FunctionDefinition,
+def _validate(result: dict[str, Any], function: FunctionDefinition,
               prompt_text: str) -> FunctionCallRes:
     """Validate a raw decoded function call against its definition.
 

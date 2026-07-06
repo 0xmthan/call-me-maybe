@@ -35,10 +35,10 @@ moulinette:
 
 lint:
 	uv run flake8 .
-	uv run mypy . --exclude llm_sdk --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	uv run mypy . --exclude 'llm_sdk|moulinette' --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 lint-strict:
 	uv run flake8 .
-	uv run mypy . --exclude llm_sdk --strict
+	uv run mypy . --exclude 'llm_sdk|moulinette' --strict
 
 .PHONY: install run debug clean fclean lint lint-strict install-moulinette moulinette
