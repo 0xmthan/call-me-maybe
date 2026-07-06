@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/04/19 11:44:21 by mtaheri            #+#    #+#             #
-#   Updated: 2026/06/12 22:45:40 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/06 14:59:50 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -17,6 +17,11 @@ from src.pipeline import run
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments.
+
+    Returns:
+        Parsed arguments namespace.
+    """
     m = "This project has been created as part of the 42 curriculum by mtaheri"
     parser = argparse.ArgumentParser(epilog=m)
     parser.add_argument("-f", "--functions_definition",
@@ -49,6 +54,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    """Run the demo or the full pipeline, based on parsed CLI args."""
     args = parse_args()
     if args.demo is not None:
         from src.demo import run_demo

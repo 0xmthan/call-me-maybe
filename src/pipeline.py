@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 22:14:45 by mtaheri            #+#    #+#             #
-#   Updated: 2026/07/05 10:50:47 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/06 15:00:42 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -23,6 +23,19 @@ from src.vocab import Vocab
 
 def _validate(result: dict, function: FunctionDefinition,
               prompt_text: str) -> FunctionCallRes:
+    """Validate a raw decoded function call against its definition.
+
+    Args:
+        result: Raw decoded output with "name" and "parameters" keys.
+        function: Definition of the called function.
+        prompt_text: Original user prompt text.
+
+    Returns:
+        The validated function-call result.
+
+    Raises:
+        ValueError: If a parameter is missing or has the wrong type.
+    """
     params = result["parameters"]
     expected = function.parameters
 
@@ -52,6 +65,15 @@ def _validate(result: dict, function: FunctionDefinition,
 def run(functions_path: Path, input_path: Path, output_path: Path,
         model_name: str = "Qwen/Qwen3-0.6B",
         visualize: bool = False) -> None:
+    """Run the function-calling pipeline over all input prompts.
+
+    Args:
+        functions_path: Path to the function definitions JSON.
+        input_path: Path to the input prompts JSON.
+        output_path: Path to write the results JSON.
+        model_name: HuggingFace model id to load.
+        visualize: Stream generated tokens to stdout as they're produced.
+    """
     functions = load_functions(functions_path)
     prompts = load_prompts(input_path)
 

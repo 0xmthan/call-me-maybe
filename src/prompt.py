@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/08 19:40:35 by mtaheri            #+#    #+#             #
-#   Updated: 2026/07/03 04:05:20 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/06 15:00:44 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -15,10 +15,28 @@ from src.vocab import Vocab
 
 
 def tokenize(vocab: Vocab, text: str) -> list[int]:
+    """Encode text into token ids.
+
+    Args:
+        vocab: Vocabulary used for encoding.
+        text: Text to tokenize.
+
+    Returns:
+        List of token ids.
+    """
     return vocab.encode(text)
 
 
 def build_prompt(user_query: str, functions: list[FunctionDefinition]) -> str:
+    """Build the instruction prompt listing available functions.
+
+    Args:
+        user_query: The user's natural-language request.
+        functions: Function definitions available to the model.
+
+    Returns:
+        The full prompt text to send to the model.
+    """
     lines = ["You are a function-calling assistant. "
              "Given a user request, select the correct function and output "
              "only a JSON object with the function name and its arguments. "
@@ -40,4 +58,14 @@ def build_prompt(user_query: str, functions: list[FunctionDefinition]) -> str:
 
 def tokenize_prompt(vocab: Vocab, user_query: str,
                     functions: list[FunctionDefinition]) -> list[int]:
+    """Build and tokenize the prompt for a user query.
+
+    Args:
+        vocab: Vocabulary used for encoding.
+        user_query: The user's natural-language request.
+        functions: Function definitions available to the model.
+
+    Returns:
+        List of token ids for the prompt.
+    """
     return tokenize(vocab, build_prompt(user_query, functions))

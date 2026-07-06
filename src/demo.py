@@ -6,7 +6,7 @@
 #   By: mtaheri <mtaheri@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/06/12 22:31:01 by mtaheri            #+#    #+#             #
-#   Updated: 2026/07/05 10:50:42 by mtaheri           ###   ########.fr       #
+#   Updated: 2026/07/06 15:00:26 by mtaheri           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -23,6 +23,7 @@ from src.prompt import tokenize
 
 
 def _wrap_list(items: list, indent: int = 2) -> None:
+    """Print a list word-wrapped like a Python repr, for demo output."""
     pad = " " * indent
     parts = [repr(x) for x in items]
     lines: list[str] = []
@@ -40,12 +41,14 @@ def _wrap_list(items: list, indent: int = 2) -> None:
 
 
 def _sep(title: str) -> None:
+    """Print a titled section separator."""
     print(f"\n{'─' * 72}")
     print(f"  {title}")
     print("─" * 72)
 
 
 def _box(text: str) -> None:
+    """Print text wrapped inside a bordered box."""
     iw = 76
     print("  ┌" + "─" * iw + "┐")
     for raw in text.split("\n"):
@@ -62,6 +65,13 @@ def _box(text: str) -> None:
 
 def run_demo(functions_path: Path, model_name: str,
              query: str | None = None) -> None:
+    """Run an annotated walkthrough of prompting and constrained decoding.
+
+    Args:
+        functions_path: Path to the function definitions JSON.
+        model_name: HuggingFace model id to load.
+        query: Custom user query; defaults to a built-in example.
+    """
     functions = load_functions(functions_path)
     fn_names = [f.name for f in functions]
     demo_query = query or "What is the sum of 3 and 5?"

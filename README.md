@@ -120,4 +120,4 @@ make run ARGS="-d \"whats 29932+443252\""
 - [Byte-Pair Encoding tokenization - huggingface](https://huggingface.co/learn/llm-course/chapter6/5)
 - [Logits and next-token prediction](https://huggingface.co/learn/llm-course/chapter1/6)
 - [Hugging Face `hf_hub_download`](https://huggingface.co/docs/huggingface_hub/guides/download)
-- [Claude](https://claude.ai/) — used to understand BPE tokenization internals, constrained decoding concepts, logit masking, and how token-by-token LLM generation works. Code was mostly written by hand... AI was used for learning and clarification.
+- [Claude](https://claude.ai/) — used to understand BPE tokenization internals, constrained decoding concepts, logit masking, and how token-by-token LLM generation works. Code was mostly written by hand... AI was used for learning and clarification. Docstrings were written with Claude.
